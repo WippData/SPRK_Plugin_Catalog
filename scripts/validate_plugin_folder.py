@@ -378,6 +378,8 @@ def validate_workflow_commands(commands: list[dict[str, Any]], prefix: str, inpu
         sources: list[Any] = []
         if name == "records.join":
             sources.extend([spec.get("left"), spec.get("right")])
+        elif name == "records.query" and isinstance(spec.get("match"), dict):
+            sources.append(spec["match"].get("source"))
         elif name != "records.query" and isinstance(spec, dict) and "source" in spec:
             sources.append(spec.get("source"))
         for source in sources:
@@ -395,6 +397,7 @@ def validate_workflow_commands(commands: list[dict[str, Any]], prefix: str, inpu
             if event_triggered:
                 errors.append(f"{cp}: review.records is not allowed in event workflows")
             state["reviews"] += 1
+            state["review_id"] = command_id
             if state["reviews"] > 1:
                 errors.append(f"{cp}: only one review.records command is supported")
         if name == "dataset.read":
@@ -410,6 +413,13 @@ def validate_workflow_commands(commands: list[dict[str, Any]], prefix: str, inpu
                 errors.append(f"{cp}: accounting.journal.preview requires one earlier review.records command")
             if index != len(commands) - 1:
                 errors.append(f"{cp}: accounting.journal.preview must be final")
+        if name == "records.create":
+            if event_triggered or data_only or for_each:
+                errors.append(f"{cp}: records.create requires a top-level manual workflow")
+            if state["reviews"] != 1 or spec.get("source") != f'$steps.{state.get("review_id")}.records':
+                errors.append(f"{cp}: records.create source must be the earlier review.records output")
+            if index != len(commands) - 1:
+                errors.append(f"{cp}: records.create must be final")
         if name == "records.update":
             if not event_triggered:
                 errors.append(f"{cp}: records.update is supported only in event workflows")
@@ -537,16 +547,24 @@ def workflow_bundle_errors(extension_id: str, extension: dict[str, Any], manifes
         if any(command.get("command") == "accounting.journal.preview" for command in commands) and not capability_required(manifest, "accounting.journal.propose"):
             errors.append(f"{wp}: accounting.journal.preview requires capabilities.accounting.journal.propose")
         for command_index, command in enumerate(commands):
-            if command.get("command") != "records.update":
+            operation = command.get("command")
+            if operation not in {"records.create", "records.update"}:
                 continue
             cp = f"{wp}.commands[{command_index}]"
             spec = command.get("with", {})
             ref = spec.get("resource", {})
             resource = workflow_resource(extensions, ref.get("extensionId"), ref.get("resourceId"))
             if not capability_required(manifest, "records.write"):
-                errors.append(f"{cp}: records.update requires capabilities.records.write")
+                errors.append(f"{cp}: {operation} requires capabilities.records.write")
             if extensions.get(ref.get("extensionId"), {}).get("type") != "new_page" or resource is None or resource.get("access") == "host_only":
-                errors.append(f"{cp}: records.update must target a user-accessible same-plugin new_page records resource")
+                errors.append(f"{cp}: {operation} must target a user-accessible same-plugin new_page records resource")
+            elif operation == "records.create":
+                if ref.get("extensionId") != target_id or ref.get("resourceId") != data_source.get("resourceId"):
+                    errors.append(f"{cp}: records.create may write only to its target page resource")
+                declared = {field["fieldId"] for field in resource.get("recordSchema", {}).get("fields", [])}
+                unknown = sorted(set(spec.get("values", {})) - declared)
+                if unknown:
+                    errors.append(f"{cp}: records.create values reference unknown fields: {', '.join(unknown)}")
     return errors
 
 

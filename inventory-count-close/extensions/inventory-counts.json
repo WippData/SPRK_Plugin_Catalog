@@ -1,0 +1,240 @@
+{
+  "schemaVersion": "2",
+  "extensionId": "inventory-counts",
+  "type": "new_page",
+  "name": "Inventory Counts",
+  "version": "1.0.0",
+  "description": "Import dated physical counts, review item costs, and prepare period-end adjustments.",
+  "targets": {
+    "companyScoped": true
+  },
+  "resources": [
+    {
+      "resourceId": "count-lines",
+      "kind": "records",
+      "schemaVersion": 1,
+      "scope": "company",
+      "access": "user",
+      "recordSchema": {
+        "fields": [
+          {
+            "fieldId": "count_date",
+            "dataType": "date",
+            "required": true
+          },
+          {
+            "fieldId": "sku",
+            "dataType": "string",
+            "required": true
+          },
+          {
+            "fieldId": "item_id",
+            "dataType": "string",
+            "required": true
+          },
+          {
+            "fieldId": "item_name",
+            "dataType": "string",
+            "required": true
+          },
+          {
+            "fieldId": "quantity",
+            "dataType": "number",
+            "required": true
+          },
+          {
+            "fieldId": "default_cost",
+            "dataType": "number",
+            "required": false
+          },
+          {
+            "fieldId": "cost_override",
+            "dataType": "number",
+            "required": false
+          },
+          {
+            "fieldId": "cost_source",
+            "dataType": "string",
+            "required": true
+          },
+          {
+            "fieldId": "notes",
+            "dataType": "string",
+            "required": false
+          }
+        ]
+      }
+    }
+  ],
+  "definition": {
+    "page": {
+      "pageId": "inventory-counts",
+      "pageKind": "list",
+      "title": "Inventory Counts",
+      "route": "inventory-counts",
+      "dataSource": {
+        "kind": "resource",
+        "resourceId": "count-lines"
+      }
+    },
+    "fields": [
+      {
+        "fieldId": "count_date",
+        "label": "Count date",
+        "dataType": "date",
+        "required": true,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "visible": false,
+            "input": "date"
+          }
+        }
+      },
+      {
+        "fieldId": "sku",
+        "label": "Item number / SKU",
+        "dataType": "string",
+        "required": true,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "visible": false,
+            "input": "text"
+          }
+        }
+      },
+      {
+        "fieldId": "item_id",
+        "label": "SPRK item ID",
+        "dataType": "string",
+        "required": true,
+        "ui": {
+          "table": {
+            "visible": false
+          },
+          "drawer": {
+            "visible": false,
+            "input": "text"
+          }
+        }
+      },
+      {
+        "fieldId": "item_name",
+        "label": "Item",
+        "dataType": "string",
+        "required": true,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "visible": false,
+            "input": "text"
+          }
+        }
+      },
+      {
+        "fieldId": "quantity",
+        "label": "Counted quantity",
+        "dataType": "number",
+        "required": true,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "visible": true,
+            "input": "number"
+          }
+        }
+      },
+      {
+        "fieldId": "default_cost",
+        "label": "Item cost at import",
+        "dataType": "number",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "visible": false,
+            "input": "number"
+          }
+        },
+        "tooltip": "Buy price, then Unit price, copied from the item at import."
+      },
+      {
+        "fieldId": "cost_override",
+        "label": "Unit cost override",
+        "dataType": "number",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "visible": true,
+            "input": "number"
+          }
+        },
+        "tooltip": "Leave blank to use the imported item cost. Enter zero when zero cost is supported by your records."
+      },
+      {
+        "fieldId": "cost_source",
+        "label": "Item cost source",
+        "dataType": "string",
+        "required": true,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "visible": false,
+            "input": "text"
+          }
+        }
+      },
+      {
+        "fieldId": "notes",
+        "label": "Cost or count notes",
+        "dataType": "string",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": false
+          },
+          "drawer": {
+            "visible": true,
+            "input": "textarea"
+          }
+        }
+      }
+    ],
+    "pageActions": [
+      {
+        "actionId": "refresh",
+        "enabled": true
+      }
+    ],
+    "rowActions": [
+      {
+        "actionId": "view",
+        "enabled": true
+      },
+      {
+        "actionId": "edit",
+        "enabled": true
+      },
+      {
+        "actionId": "delete",
+        "enabled": true
+      }
+    ]
+  }
+}

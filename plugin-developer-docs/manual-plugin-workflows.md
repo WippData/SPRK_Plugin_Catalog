@@ -294,3 +294,28 @@ python3 scripts/validate_plugin_folder.py path/to/plugin-folder
 ```
 
 The local gate validates exact shapes, capabilities, target and resource references, input defaults and reference grants, source order, global IDs, branch safety, graph limits, review order, and journal-preview placement. Runtime revalidates company scope, grants, records, schema versions, context, inputs, and limits before execution.
+
+## Reviewed imports and balance-checked journals
+
+The [Inventory Count & Close bundle](../inventory-count-close/) demonstrates
+three additive workflow options:
+
+- A native `records.query` for `items` can set `match` with `source`,
+  `sourceField`, and `entityField`. Match active company Items by exact ID
+  or trimmed, case-insensitive SKU. Missing matches are omitted and ambiguous
+  SKUs fail explicitly. Request `buyPrice` and `unitPrice` in `fields` when
+  the workflow needs those values. The result is bounded to 500 matches.
+- A manual workflow can finish with `records.create` after `review.records`.
+  Set `source` to that review's output, `resource` to the target page's
+  user-accessible records resource, `recordId` to a deterministic identity
+  expression, and `values` to expressions for declared fields.
+  The workflow requires `records.write`. The host saves all approved rows
+  atomically. Identical retries reuse the saved rows and conflicting values
+  surface an error.
+- A fixed `accounting.journal.preview` line can use signed `amount`, with
+  positive amounts as debits and negative amounts as credits. Use
+  `balanceCheck` with the `accountId`, `asOf`, and `expectedBalance`
+  expressions to require the exact ledger balance at preview and again
+  during journal commit. A summary journal may set `retainReviewEvidence`
+  to retain its reviewed detail rows, with source IDs and aggregate
+  lineage linking those rows to the journal.

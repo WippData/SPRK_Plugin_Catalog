@@ -1022,3 +1022,8 @@ Only one configuration extension is allowed per bundle. It must have exactly one
 4. Connector credentials remain host-owned and write-only. Do not put secrets in manifests, configuration fields, query strings, logs, or safe outputs.
 5. Plugins do not gain direct core-record or accounting write paths. Use native review and canonical posting workflows.
 6. Use only the extension types and shapes documented here. Historical schema-v2 parser paths are not part of the new-plugin API.
+
+For manual workflow imports and reviewed summary journals, see the
+[reviewed imports and balance-checked journals](manual-plugin-workflows.md#reviewed-imports-and-balance-checked-journals)
+contract for `records.query.match`, `records.create`, signed journal
+`amount`, `balanceCheck`, and `retainReviewEvidence`.
