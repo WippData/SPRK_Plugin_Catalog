@@ -224,7 +224,7 @@
           "schemaVersion": "2",
           "fileName": "sales-documents-1.0.0.zip",
           "assetUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/releases/download/sales-documents-v1.0.0/sales-documents-1.0.0.zip",
-          "sha256": "c04c7c81f060945ea3ea98e1e03cd5212f8101bcfc73b4014e0f6a2707871e88",
+          "sha256": "e2e2d7c243387e6ac1ca317bbf765f11a509486c30eda2133b3f221ddeaa65e7",
           "minAppVersion": "0.4.32",
           "releaseNotes": "Adds Quotes, Orders, and Invoices under Sales. Convert one quote into multiple orders and bill an order in parts using native invoice drafts.",
           "publishedAt": "2026-12-04T00:00:00Z"

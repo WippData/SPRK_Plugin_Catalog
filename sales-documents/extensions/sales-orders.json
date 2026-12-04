@@ -143,7 +143,7 @@
             "visible": false
           }
         },
-        "tooltip": "Enter a decimal such as 0.05 for 5%. Leave blank to use the default when creating an invoice."
+        "tooltip": "Enter a decimal such as 0.05 for 5%. Check the rate again before posting the invoice."
       }
     ],
     "lineItems": {
