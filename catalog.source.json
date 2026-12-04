@@ -45,12 +45,12 @@
     },
     {
       "sourceDirectory": "budgets",
-      "summary": "Imports a reviewed operating budget and compares it with posted monthly and year-to-date Income Statement actuals.",
+      "summary": "Builds or imports a reviewed operating budget and compares it with posted monthly and year-to-date Income Statement actuals.",
       "free": true,
       "sourceUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/tree/main/budgets",
       "supportUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/issues",
-      "releaseNotes": "Import an annual operating budget, compare monthly and fiscal year-to-date amounts against the Income Statement, and export the complete report as CSV.",
-      "publishedAt": "2026-12-04T00:00:00Z"
+      "releaseNotes": "Review and add eligible Chart of Accounts entries to a selected fiscal year, then enter monthly amounts directly in Budget Plans.",
+      "publishedAt": "2026-12-04T17:14:00Z"
     },
     {
       "sourceDirectory": "inventory-count-close",
