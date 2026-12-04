@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "2",
+  "pluginId": "inventory-count-close",
+  "name": "Inventory Count & Close",
+  "version": "1.0.0",
+  "publisher": {
+    "id": "sprk",
+    "name": "SPRK"
+  },
+  "description": "Import a physical inventory count, review unit costs, and prepare a period-end inventory adjustment in SPRK.",
+  "runtime": {
+    "minAppVersion": "0.4.30"
+  },
+  "capabilities": {
+    "workflows.run": {
+      "required": true
+    },
+    "records.query": {
+      "required": true
+    },
+    "records.write": {
+      "required": true
+    },
+    "files.ingest": {
+      "required": true,
+      "formats": [
+        "csv",
+        "xlsx"
+      ]
+    },
+    "surfaces.contribute": {
+      "required": true,
+      "surfaces": [
+        "plugin_pages.header.actions"
+      ]
+    },
+    "data": {
+      "required": true,
+      "sprk": [
+        {
+          "entity": "items",
+          "operations": [
+            "list"
+          ]
+        },
+        {
+          "entity": "accounts",
+          "operations": [
+            "list",
+            "get"
+          ]
+        }
+      ]
+    },
+    "accounting.journal.propose": {
+      "required": true
+    }
+  },
+  "extensionManifests": [
+    {
+      "extensionId": "inventory-counts",
+      "path": "extensions/inventory-counts.json"
+    },
+    {
+      "extensionId": "inventory-count-workflows",
+      "path": "extensions/inventory-count-workflows.json"
+    }
+  ]
+}

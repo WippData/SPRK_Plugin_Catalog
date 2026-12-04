@@ -1,0 +1,1371 @@
+{
+  "schemaVersion": "2",
+  "extensionId": "inventory-count-workflows",
+  "type": "workflow",
+  "name": "Inventory Count & Close Workflows",
+  "version": "1.0.0",
+  "description": "Match physical count rows to SPRK items and review a period-end adjustment.",
+  "targets": {
+    "companyScoped": true
+  },
+  "definition": {
+    "definitionVersion": 1,
+    "workflows": [
+      {
+        "workflowId": "import-inventory-count",
+        "name": "Import count",
+        "description": "Review an item-and-quantity file and save a dated count worksheet with item cost defaults.",
+        "targetExtensionId": "inventory-counts",
+        "trigger": {
+          "type": "manual"
+        },
+        "inputs": [
+          {
+            "inputId": "count-date",
+            "label": "Count date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "inputId": "count-file",
+            "label": "Physical count file",
+            "type": "file",
+            "required": true,
+            "description": "Use one row per SPRK item. Quantity is required. A blank override uses the item cost. Use 0 when you intend a zero cost.",
+            "file": {
+              "formats": [
+                "csv",
+                "xlsx"
+              ],
+              "maxBytes": 5242880,
+              "maxRows": 500,
+              "fields": [
+                {
+                  "fieldId": "sku",
+                  "label": "SKU",
+                  "aliases": [
+                    "Item",
+                    "Item Number",
+                    "Item Number / SKU"
+                  ],
+                  "dataType": "string",
+                  "required": true
+                },
+                {
+                  "fieldId": "quantity",
+                  "label": "Quantity",
+                  "aliases": [
+                    "Count",
+                    "Counted Quantity"
+                  ],
+                  "dataType": "number",
+                  "required": true
+                },
+                {
+                  "fieldId": "cost_override",
+                  "label": "Unit Cost Override",
+                  "aliases": [
+                    "Unit Cost"
+                  ],
+                  "dataType": "number"
+                },
+                {
+                  "fieldId": "notes",
+                  "label": "Notes",
+                  "dataType": "string"
+                }
+              ]
+            }
+          }
+        ],
+        "commands": [
+          {
+            "id": "read-count-file",
+            "command": "dataset.read",
+            "with": {
+              "inputId": "count-file",
+              "limit": 500
+            }
+          },
+          {
+            "id": "prepare-count-keys",
+            "command": "calculate",
+            "with": {
+              "source": "$steps.read-count-file.records",
+              "calculations": [
+                {
+                  "field": "lookup_sku",
+                  "valueType": "string",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "lower",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "trim",
+                        "args": [
+                          {
+                            "kind": "field",
+                            "field": "sku"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "find-count-items",
+            "command": "records.query",
+            "with": {
+              "entity": "items",
+              "limit": 500,
+              "match": {
+                "source": "$steps.prepare-count-keys.records",
+                "sourceField": "sku",
+                "entityField": "sku"
+              },
+              "fields": [
+                "id",
+                "sku",
+                "description",
+                "buyPrice",
+                "unitPrice"
+              ]
+            }
+          },
+          {
+            "id": "prepare-item-keys",
+            "command": "calculate",
+            "with": {
+              "source": "$steps.find-count-items.records",
+              "calculations": [
+                {
+                  "field": "lookup_sku",
+                  "valueType": "string",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "lower",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "trim",
+                        "args": [
+                          {
+                            "kind": "field",
+                            "field": "sku"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "match-count-items",
+            "command": "records.join",
+            "with": {
+              "left": "$steps.prepare-count-keys.records",
+              "right": "$steps.prepare-item-keys.records",
+              "type": "left",
+              "on": [
+                {
+                  "leftField": "lookup_sku",
+                  "rightField": "lookup_sku"
+                }
+              ],
+              "rightPrefix": "item_",
+              "limit": 500
+            }
+          },
+          {
+            "id": "resolve-item-cost",
+            "command": "calculate",
+            "with": {
+              "source": "$steps.match-count-items.records",
+              "calculations": [
+                {
+                  "field": "counted_sku",
+                  "valueType": "string",
+                  "expression": {
+                    "kind": "field",
+                    "field": "sku"
+                  }
+                },
+                {
+                  "field": "counted_quantity",
+                  "valueType": "number",
+                  "expression": {
+                    "kind": "field",
+                    "field": "quantity"
+                  }
+                },
+                {
+                  "field": "default_cost",
+                  "valueType": "number",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "conditional",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "gt",
+                        "args": [
+                          {
+                            "kind": "operation",
+                            "operator": "coalesce",
+                            "args": [
+                              {
+                                "kind": "field",
+                                "field": "item_buyPrice"
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "value",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "operation",
+                        "operator": "coalesce",
+                        "args": [
+                          {
+                            "kind": "field",
+                            "field": "item_buyPrice"
+                          },
+                          {
+                            "kind": "value",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "operation",
+                        "operator": "conditional",
+                        "args": [
+                          {
+                            "kind": "operation",
+                            "operator": "gt",
+                            "args": [
+                              {
+                                "kind": "operation",
+                                "operator": "coalesce",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "item_unitPrice"
+                                  },
+                                  {
+                                    "kind": "value",
+                                    "value": 0
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "operation",
+                            "operator": "coalesce",
+                            "args": [
+                              {
+                                "kind": "field",
+                                "field": "item_unitPrice"
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "value",
+                            "value": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "field": "cost_source",
+                  "valueType": "string",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "conditional",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "gt",
+                        "args": [
+                          {
+                            "kind": "operation",
+                            "operator": "coalesce",
+                            "args": [
+                              {
+                                "kind": "field",
+                                "field": "item_buyPrice"
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "value",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "value",
+                        "value": "Buy price"
+                      },
+                      {
+                        "kind": "operation",
+                        "operator": "conditional",
+                        "args": [
+                          {
+                            "kind": "operation",
+                            "operator": "gt",
+                            "args": [
+                              {
+                                "kind": "operation",
+                                "operator": "coalesce",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "item_unitPrice"
+                                  },
+                                  {
+                                    "kind": "value",
+                                    "value": 0
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "value",
+                            "value": "Unit price"
+                          },
+                          {
+                            "kind": "value",
+                            "value": "Override needed"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "field": "import_check",
+                  "valueType": "string",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "conditional",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "and",
+                        "args": [
+                          {
+                            "kind": "operation",
+                            "operator": "not_empty",
+                            "args": [
+                              {
+                                "kind": "field",
+                                "field": "item_id"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "operation",
+                            "operator": "gte",
+                            "args": [
+                              {
+                                "kind": "field",
+                                "field": "quantity"
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "operation",
+                            "operator": "gte",
+                            "args": [
+                              {
+                                "kind": "operation",
+                                "operator": "coalesce",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "cost_override"
+                                  },
+                                  {
+                                    "kind": "value",
+                                    "value": 0
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "value",
+                        "value": "Ready"
+                      },
+                      {
+                        "kind": "operation",
+                        "operator": "conditional",
+                        "args": [
+                          {
+                            "kind": "operation",
+                            "operator": "not_empty",
+                            "args": [
+                              {
+                                "kind": "field",
+                                "field": "item_id"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "value",
+                            "value": "Quantity and override must be zero or greater"
+                          },
+                          {
+                            "kind": "value",
+                            "value": "Active item not found"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "review-import",
+            "command": "review.records",
+            "with": {
+              "source": "$steps.resolve-item-cost.records",
+              "title": "Review matched items and unit costs"
+            }
+          },
+          {
+            "id": "save-count-lines",
+            "command": "records.create",
+            "with": {
+              "source": "$steps.review-import.records",
+              "resource": {
+                "extensionId": "inventory-counts",
+                "resourceId": "count-lines"
+              },
+              "recordId": {
+                "kind": "operation",
+                "operator": "concat",
+                "args": [
+                  {
+                    "kind": "input",
+                    "input": "count-date"
+                  },
+                  {
+                    "kind": "value",
+                    "value": "-"
+                  },
+                  {
+                    "kind": "field",
+                    "field": "item_id"
+                  }
+                ]
+              },
+              "values": {
+                "count_date": {
+                  "kind": "input",
+                  "input": "count-date"
+                },
+                "sku": {
+                  "kind": "field",
+                  "field": "item_sku"
+                },
+                "item_id": {
+                  "kind": "operation",
+                  "operator": "conditional",
+                  "args": [
+                    {
+                      "kind": "operation",
+                      "operator": "and",
+                      "args": [
+                        {
+                          "kind": "operation",
+                          "operator": "not_empty",
+                          "args": [
+                            {
+                              "kind": "field",
+                              "field": "item_id"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "operation",
+                          "operator": "gte",
+                          "args": [
+                            {
+                              "kind": "field",
+                              "field": "quantity"
+                            },
+                            {
+                              "kind": "value",
+                              "value": 0
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "operation",
+                          "operator": "gte",
+                          "args": [
+                            {
+                              "kind": "operation",
+                              "operator": "coalesce",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "cost_override"
+                                },
+                                {
+                                  "kind": "value",
+                                  "value": 0
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "value",
+                              "value": 0
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "field",
+                      "field": "item_id"
+                    },
+                    {
+                      "kind": "value",
+                      "value": null
+                    }
+                  ]
+                },
+                "item_name": {
+                  "kind": "field",
+                  "field": "item_description"
+                },
+                "quantity": {
+                  "kind": "field",
+                  "field": "quantity"
+                },
+                "default_cost": {
+                  "kind": "operation",
+                  "operator": "conditional",
+                  "args": [
+                    {
+                      "kind": "operation",
+                      "operator": "gt",
+                      "args": [
+                        {
+                          "kind": "field",
+                          "field": "default_cost"
+                        },
+                        {
+                          "kind": "value",
+                          "value": 0
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "field",
+                      "field": "default_cost"
+                    },
+                    {
+                      "kind": "value",
+                      "value": null
+                    }
+                  ]
+                },
+                "cost_override": {
+                  "kind": "field",
+                  "field": "cost_override"
+                },
+                "cost_source": {
+                  "kind": "field",
+                  "field": "cost_source"
+                },
+                "notes": {
+                  "kind": "field",
+                  "field": "notes"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "workflowId": "close-inventory-count",
+        "name": "Review and close",
+        "description": "Review all saved lines for the count date and confirm the adjustment through SPRK journal review.",
+        "targetExtensionId": "inventory-counts",
+        "trigger": {
+          "type": "manual"
+        },
+        "inputs": [
+          {
+            "inputId": "count-date",
+            "label": "Count date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "inputId": "inventory-account",
+            "label": "Inventory asset account",
+            "description": "Use the asset account represented by the whole physical count.",
+            "type": "reference",
+            "required": true,
+            "reference": {
+              "kind": "native",
+              "entity": "accounts",
+              "accountFilter": {
+                "postingOnly": true,
+                "types": [
+                  "asset"
+                ]
+              }
+            }
+          },
+          {
+            "inputId": "offset-account",
+            "label": "Adjustment expense account",
+            "description": "Choose the expense or cost of goods sold account approved for this adjustment.",
+            "type": "reference",
+            "required": true,
+            "reference": {
+              "kind": "native",
+              "entity": "accounts",
+              "accountFilter": {
+                "postingOnly": true,
+                "types": [
+                  "expense"
+                ]
+              }
+            }
+          },
+          {
+            "inputId": "book-balance",
+            "label": "Inventory balance from Trial Balance",
+            "type": "number",
+            "required": true,
+            "description": "Enter the signed balance of the selected asset account as of the count date. SPRK checks it against the ledger."
+          }
+        ],
+        "commands": [
+          {
+            "id": "read-count-lines",
+            "command": "records.query",
+            "with": {
+              "resource": {
+                "extensionId": "inventory-counts",
+                "resourceId": "count-lines"
+              },
+              "limit": 500,
+              "fields": [
+                "id",
+                "sku",
+                "item_id",
+                "item_name",
+                "count_date",
+                "quantity",
+                "default_cost",
+                "cost_override",
+                "cost_source",
+                "notes"
+              ],
+              "predicate": {
+                "operator": "and",
+                "predicates": [
+                  {
+                    "field": "count_date",
+                    "op": "eq",
+                    "input": "count-date"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "value-each-item",
+            "command": "calculate",
+            "with": {
+              "source": "$steps.read-count-lines.records",
+              "calculations": [
+                {
+                  "field": "applied_cost",
+                  "valueType": "number",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "coalesce",
+                    "args": [
+                      {
+                        "kind": "field",
+                        "field": "cost_override"
+                      },
+                      {
+                        "kind": "field",
+                        "field": "default_cost"
+                      },
+                      {
+                        "kind": "value",
+                        "value": 0
+                      }
+                    ]
+                  }
+                },
+                {
+                  "field": "counted_sku",
+                  "valueType": "string",
+                  "expression": {
+                    "kind": "field",
+                    "field": "sku"
+                  }
+                },
+                {
+                  "field": "line_value",
+                  "valueType": "number",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "multiply",
+                    "args": [
+                      {
+                        "kind": "field",
+                        "field": "quantity"
+                      },
+                      {
+                        "kind": "operation",
+                        "operator": "coalesce",
+                        "args": [
+                          {
+                            "kind": "field",
+                            "field": "cost_override"
+                          },
+                          {
+                            "kind": "field",
+                            "field": "default_cost"
+                          },
+                          {
+                            "kind": "value",
+                            "value": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "field": "valuation_check",
+                  "valueType": "string",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "conditional",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "and",
+                        "args": [
+                          {
+                            "kind": "operation",
+                            "operator": "or",
+                            "args": [
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "cost_override"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "gt",
+                                "args": [
+                                  {
+                                    "kind": "operation",
+                                    "operator": "coalesce",
+                                    "args": [
+                                      {
+                                        "kind": "field",
+                                        "field": "default_cost"
+                                      },
+                                      {
+                                        "kind": "value",
+                                        "value": 0
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "value",
+                                    "value": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "operation",
+                            "operator": "gte",
+                            "args": [
+                              {
+                                "kind": "operation",
+                                "operator": "coalesce",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "cost_override"
+                                  },
+                                  {
+                                    "kind": "field",
+                                    "field": "default_cost"
+                                  },
+                                  {
+                                    "kind": "value",
+                                    "value": 0
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "operation",
+                            "operator": "gte",
+                            "args": [
+                              {
+                                "kind": "field",
+                                "field": "quantity"
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "value",
+                        "value": "Ready"
+                      },
+                      {
+                        "kind": "value",
+                        "value": "Check quantity and enter a supported unit cost override"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "field": "invalid_count",
+                  "valueType": "number",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "conditional",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "and",
+                        "args": [
+                          {
+                            "kind": "operation",
+                            "operator": "or",
+                            "args": [
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "cost_override"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "gt",
+                                "args": [
+                                  {
+                                    "kind": "operation",
+                                    "operator": "coalesce",
+                                    "args": [
+                                      {
+                                        "kind": "field",
+                                        "field": "default_cost"
+                                      },
+                                      {
+                                        "kind": "value",
+                                        "value": 0
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "value",
+                                    "value": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "operation",
+                            "operator": "gte",
+                            "args": [
+                              {
+                                "kind": "operation",
+                                "operator": "coalesce",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "cost_override"
+                                  },
+                                  {
+                                    "kind": "field",
+                                    "field": "default_cost"
+                                  },
+                                  {
+                                    "kind": "value",
+                                    "value": 0
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "operation",
+                            "operator": "gte",
+                            "args": [
+                              {
+                                "kind": "field",
+                                "field": "quantity"
+                              },
+                              {
+                                "kind": "value",
+                                "value": 0
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "value",
+                        "value": 0
+                      },
+                      {
+                        "kind": "value",
+                        "value": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "count-all-lines",
+            "command": "records.aggregate",
+            "with": {
+              "source": "$steps.value-each-item.records",
+              "groupBy": [
+                "count_date"
+              ],
+              "measures": [
+                {
+                  "op": "count",
+                  "as": "expected_lines"
+                }
+              ]
+            }
+          },
+          {
+            "id": "review-valuation",
+            "command": "review.records",
+            "with": {
+              "source": "$steps.value-each-item.records",
+              "title": "Review the complete physical count"
+            }
+          },
+          {
+            "id": "total-reviewed-count",
+            "command": "records.aggregate",
+            "with": {
+              "source": "$steps.review-valuation.records",
+              "groupBy": [
+                "count_date"
+              ],
+              "measures": [
+                {
+                  "op": "count",
+                  "as": "selected_lines"
+                },
+                {
+                  "op": "sum",
+                  "field": "line_value",
+                  "as": "ending_value"
+                },
+                {
+                  "op": "sum",
+                  "field": "invalid_count",
+                  "as": "invalid_lines"
+                }
+              ]
+            }
+          },
+          {
+            "id": "verify-whole-count",
+            "command": "records.join",
+            "with": {
+              "left": "$steps.total-reviewed-count.records",
+              "right": "$steps.count-all-lines.records",
+              "type": "left",
+              "on": [
+                {
+                  "leftField": "count_date",
+                  "rightField": "count_date"
+                }
+              ],
+              "rightPrefix": "all_",
+              "limit": 1
+            }
+          },
+          {
+            "id": "require-entire-count",
+            "command": "control.if",
+            "with": {
+              "source": "$steps.verify-whole-count.records",
+              "condition": {
+                "kind": "operation",
+                "operator": "ne",
+                "args": [
+                  {
+                    "kind": "field",
+                    "field": "selected_lines"
+                  },
+                  {
+                    "kind": "field",
+                    "field": "all_expected_lines"
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "require-entire-count-stop",
+                  "command": "control.stop",
+                  "with": {
+                    "status": "failed",
+                    "message": "Select every line for this count date before preparing an adjustment."
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "require-valid-values",
+            "command": "control.if",
+            "with": {
+              "source": "$steps.verify-whole-count.records",
+              "condition": {
+                "kind": "operation",
+                "operator": "gt",
+                "args": [
+                  {
+                    "kind": "field",
+                    "field": "invalid_lines"
+                  },
+                  {
+                    "kind": "value",
+                    "value": 0
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "require-valid-values-stop",
+                  "command": "control.stop",
+                  "with": {
+                    "status": "failed",
+                    "message": "Fix negative quantities and missing or negative unit costs on the worksheet, then start a new close."
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "calculate-adjustment",
+            "command": "calculate",
+            "with": {
+              "source": "$steps.verify-whole-count.records",
+              "calculations": [
+                {
+                  "field": "book_balance",
+                  "valueType": "number",
+                  "expression": {
+                    "kind": "input",
+                    "input": "book-balance"
+                  }
+                },
+                {
+                  "field": "adjustment",
+                  "valueType": "number",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "round",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "subtract",
+                        "args": [
+                          {
+                            "kind": "field",
+                            "field": "ending_value"
+                          },
+                          {
+                            "kind": "input",
+                            "input": "book-balance"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "value",
+                        "value": 8
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "stop-when-balanced",
+            "command": "control.if",
+            "with": {
+              "source": "$steps.calculate-adjustment.records",
+              "condition": {
+                "kind": "operation",
+                "operator": "eq",
+                "args": [
+                  {
+                    "kind": "field",
+                    "field": "adjustment"
+                  },
+                  {
+                    "kind": "value",
+                    "value": 0
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "record-balanced-count",
+                  "command": "control.stop",
+                  "with": {
+                    "status": "completed",
+                    "message": "The reviewed valuation equals the balance you entered. Verify the same-date Trial Balance. No journal was proposed."
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "preview-adjustment",
+            "command": "accounting.journal.preview",
+            "with": {
+              "source": "$steps.calculate-adjustment.records",
+              "title": "Confirm the inventory valuation adjustment",
+              "retainReviewEvidence": true,
+              "deduplication": {
+                "mode": "source_record",
+                "onChange": "correction_required"
+              },
+              "balanceCheck": {
+                "accountId": {
+                  "kind": "input",
+                  "input": "inventory-account"
+                },
+                "asOf": {
+                  "kind": "input",
+                  "input": "count-date"
+                },
+                "expectedBalance": {
+                  "kind": "input",
+                  "input": "book-balance"
+                }
+              },
+              "entry": {
+                "entryKey": {
+                  "kind": "operation",
+                  "operator": "concat",
+                  "args": [
+                    {
+                      "kind": "value",
+                      "value": "inventory-close/"
+                    },
+                    {
+                      "kind": "input",
+                      "input": "inventory-account"
+                    },
+                    {
+                      "kind": "value",
+                      "value": "/"
+                    },
+                    {
+                      "kind": "input",
+                      "input": "count-date"
+                    }
+                  ]
+                },
+                "sourceRecordId": {
+                  "kind": "operation",
+                  "operator": "concat",
+                  "args": [
+                    {
+                      "kind": "value",
+                      "value": "inventory-close/"
+                    },
+                    {
+                      "kind": "input",
+                      "input": "inventory-account"
+                    },
+                    {
+                      "kind": "value",
+                      "value": "/"
+                    },
+                    {
+                      "kind": "input",
+                      "input": "count-date"
+                    }
+                  ]
+                },
+                "date": {
+                  "kind": "input",
+                  "input": "count-date"
+                },
+                "memo": {
+                  "kind": "operation",
+                  "operator": "concat",
+                  "args": [
+                    {
+                      "kind": "value",
+                      "value": "Inventory count and close — "
+                    },
+                    {
+                      "kind": "input",
+                      "input": "count-date"
+                    }
+                  ]
+                },
+                "lines": [
+                  {
+                    "accountId": {
+                      "kind": "input",
+                      "input": "inventory-account"
+                    },
+                    "amount": {
+                      "kind": "field",
+                      "field": "adjustment"
+                    },
+                    "description": {
+                      "kind": "operation",
+                      "operator": "concat",
+                      "args": [
+                        {
+                          "kind": "value",
+                          "value": "Inventory: counted value "
+                        },
+                        {
+                          "kind": "field",
+                          "field": "ending_value"
+                        },
+                        {
+                          "kind": "value",
+                          "value": "; book balance "
+                        },
+                        {
+                          "kind": "input",
+                          "input": "book-balance"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "accountId": {
+                      "kind": "input",
+                      "input": "offset-account"
+                    },
+                    "amount": {
+                      "kind": "operation",
+                      "operator": "subtract",
+                      "args": [
+                        {
+                          "kind": "value",
+                          "value": 0
+                        },
+                        {
+                          "kind": "field",
+                          "field": "adjustment"
+                        }
+                      ]
+                    },
+                    "description": {
+                      "kind": "value",
+                      "value": "Inventory count valuation adjustment"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

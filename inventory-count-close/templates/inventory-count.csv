@@ -1,0 +1,4 @@
+SKU,Quantity,Unit Cost Override,Notes
+0012,12,,Use item cost
+BLUE-MUG,4,5.25,Supported cost override
+DISPLAY-BOX,2,0,Zero cost supported

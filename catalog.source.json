@@ -44,6 +44,15 @@
       "publishedAt": "2026-08-28T00:00:00Z"
     },
     {
+      "sourceDirectory": "inventory-count-close",
+      "summary": "Values a physical inventory count from item costs and prepares a reviewed period-end journal adjustment.",
+      "free": true,
+      "sourceUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/tree/main/inventory-count-close",
+      "supportUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/issues",
+      "releaseNotes": "Import a dated physical count from CSV or Excel, match SPRK items, review default or overridden unit costs, and confirm a balanced adjustment with an as-of GL balance check.",
+      "publishedAt": "2026-12-04T03:00:00Z"
+    },
+    {
       "sourceDirectory": "month-end-bank-cleanup",
       "summary": "Adds three read-only Banking exception reports for pending review, unreconciled confirmed activity, and outflows missing a vendor.",
       "free": true,
