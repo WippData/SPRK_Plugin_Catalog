@@ -1,0 +1,269 @@
+{
+  "schemaVersion": "2",
+  "extensionId": "budget-plan-add-accounts",
+  "type": "workflow",
+  "name": "Add Budget Accounts",
+  "version": "1.0.0",
+  "description": "Review Chart of Accounts entries before adding them to a fiscal-year budget.",
+  "targets": {
+    "companyScoped": true
+  },
+  "definition": {
+    "definitionVersion": 1,
+    "workflows": [
+      {
+        "workflowId": "add-accounts",
+        "name": "Add accounts",
+        "targetExtensionId": "budget-plan",
+        "description": "Choose a fiscal year. Use the row numbers to select income and expense accounts, then choose Calculate selected to add them with blank amounts. This checks up to 200 Chart of Accounts entries. Use Import budget for accounts outside that list.",
+        "trigger": {
+          "type": "manual"
+        },
+        "inputs": [
+          {
+            "inputId": "plan-start",
+            "label": "Fiscal year starts",
+            "type": "date",
+            "required": true,
+            "description": "Enter the first day of the plan’s first month."
+          }
+        ],
+        "commands": [
+          {
+            "id": "require-first-of-month",
+            "command": "control.if",
+            "with": {
+              "condition": {
+                "kind": "operation",
+                "operator": "ne",
+                "args": [
+                  {
+                    "kind": "input",
+                    "input": "plan-start"
+                  },
+                  {
+                    "kind": "operation",
+                    "operator": "date_start_of_month",
+                    "args": [
+                      {
+                        "kind": "input",
+                        "input": "plan-start"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "invalid-plan-start",
+                  "command": "control.stop",
+                  "with": {
+                    "status": "failed",
+                    "message": "Use the first day of the fiscal year’s first month."
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "list-accounts",
+            "command": "records.query",
+            "with": {
+              "entity": "accounts",
+              "fields": [
+                "id"
+              ],
+              "limit": 200
+            }
+          },
+          {
+            "id": "check-account-eligibility",
+            "command": "records.query",
+            "with": {
+              "entity": "accounts",
+              "limit": 200,
+              "match": {
+                "source": "$steps.list-accounts.records",
+                "sourceField": "id",
+                "entityField": "id"
+              },
+              "fields": [
+                "id",
+                "isPosting",
+                "isIncomeStatement"
+              ]
+            }
+          },
+          {
+            "id": "eligible-accounts",
+            "command": "records.filter",
+            "with": {
+              "source": "$steps.check-account-eligibility.records",
+              "predicate": {
+                "operator": "and",
+                "predicates": [
+                  {
+                    "field": "isPosting",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "field": "isIncomeStatement",
+                    "op": "eq",
+                    "value": true
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "find-fiscal-plan",
+            "command": "records.query",
+            "with": {
+              "resource": {
+                "extensionId": "budget-plan",
+                "resourceId": "annual-plan-rows"
+              },
+              "fields": [
+                "account_id"
+              ],
+              "limit": 500,
+              "predicate": {
+                "operator": "and",
+                "predicates": [
+                  {
+                    "field": "plan_start",
+                    "op": "eq",
+                    "input": "plan-start"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "match-fiscal-plan",
+            "command": "records.join",
+            "with": {
+              "type": "left",
+              "left": "$steps.eligible-accounts.records",
+              "right": "$steps.find-fiscal-plan.records",
+              "on": [
+                {
+                  "leftField": "id",
+                  "rightField": "account_id"
+                }
+              ],
+              "rightPrefix": "plan_",
+              "limit": 200
+            }
+          },
+          {
+            "id": "missing-accounts",
+            "command": "records.filter",
+            "with": {
+              "source": "$steps.match-fiscal-plan.records",
+              "predicate": {
+                "operator": "and",
+                "predicates": [
+                  {
+                    "field": "plan_account_id",
+                    "op": "empty"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "account-review-details",
+            "command": "records.query",
+            "with": {
+              "entity": "accounts",
+              "limit": 200,
+              "match": {
+                "source": "$steps.missing-accounts.records",
+                "sourceField": "id",
+                "entityField": "id"
+              },
+              "fields": [
+                "id",
+                "code",
+                "name",
+                "type"
+              ]
+            }
+          },
+          {
+            "id": "sort-accounts",
+            "command": "records.sort",
+            "with": {
+              "source": "$steps.account-review-details.records",
+              "keys": [
+                {
+                  "field": "code"
+                },
+                {
+                  "field": "id"
+                }
+              ]
+            }
+          },
+          {
+            "id": "review-accounts",
+            "command": "review.records",
+            "with": {
+              "source": "$steps.sort-accounts.records",
+              "title": "Review accounts to add"
+            }
+          },
+          {
+            "id": "save-accounts",
+            "command": "records.create",
+            "with": {
+              "source": "$steps.review-accounts.records",
+              "resource": {
+                "extensionId": "budget-plan",
+                "resourceId": "annual-plan-rows"
+              },
+              "recordId": {
+                "kind": "operation",
+                "operator": "concat",
+                "args": [
+                  {
+                    "kind": "input",
+                    "input": "plan-start"
+                  },
+                  {
+                    "kind": "value",
+                    "value": "-"
+                  },
+                  {
+                    "kind": "field",
+                    "field": "id"
+                  }
+                ]
+              },
+              "values": {
+                "plan_start": {
+                  "kind": "input",
+                  "input": "plan-start"
+                },
+                "account_id": {
+                  "kind": "field",
+                  "field": "id"
+                },
+                "account_code": {
+                  "kind": "field",
+                  "field": "code"
+                },
+                "account_name": {
+                  "kind": "field",
+                  "field": "name"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

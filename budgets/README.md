@@ -4,6 +4,22 @@ Manage one company-wide operating budget for each fiscal year. Compare a selecte
 month and fiscal year to date with SPRK’s posted Income Statement amounts, then
 download the full comparison as CSV.
 
+## Add accounts directly
+
+1. Open **Budget Plans** and choose **Add accounts**.
+2. Enter the first day of the fiscal year's first month and continue to review.
+3. Review the active income and expense posting accounts that are missing from
+   this fiscal year's plan. Use the row numbers to select or deselect accounts,
+   then choose **Calculate selected** to save the selection.
+4. Edit the new rows in **Budget Plans** to enter the monthly amounts. The new
+   rows start with blank months. Enter zero when a month has an explicit zero
+   budget.
+
+Add accounts checks up to 200 Chart of Accounts entries per run. Use **Import
+budget** for accounts outside that list. Rows already in the selected plan are
+excluded from the review. To fill or change amounts on an existing row,
+including a row added here, edit it in **Budget Plans**.
+
 ## Import your budget
 
 1. Open **Budget Plans** and choose **Import budget**.

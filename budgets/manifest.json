@@ -2,8 +2,8 @@
   "schemaVersion": "2",
   "pluginId": "budgets",
   "name": "Budgets",
-  "version": "1.0.0",
-  "description": "Import a fiscal-year operating budget and compare it with posted monthly and year-to-date actuals.",
+  "version": "1.1.0",
+  "description": "Build or import a fiscal-year operating budget and compare it with posted monthly and year-to-date actuals.",
   "publisher": {
     "id": "sprk",
     "name": "SPRK"
@@ -68,6 +68,10 @@
     {
       "extensionId": "budget-vs-actual",
       "path": "extensions/budget-vs-actual.json"
+    },
+    {
+      "extensionId": "budget-plan-add-accounts",
+      "path": "extensions/budget-plan-add-accounts.json"
     }
   ]
 }

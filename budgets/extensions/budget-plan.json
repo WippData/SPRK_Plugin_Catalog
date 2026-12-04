@@ -3,8 +3,8 @@
   "extensionId": "budget-plan",
   "type": "new_page",
   "name": "Budget Plans",
-  "version": "1.0.0",
-  "description": "Import and edit monthly operating budgets by fiscal year and account.",
+  "version": "1.1.0",
+  "description": "Add accounts, import, and edit monthly operating budgets by fiscal year.",
   "targets": {
     "companyScoped": true
   },
@@ -116,7 +116,7 @@
       {
         "fieldId": "plan_start",
         "label": "Fiscal year starts",
-        "dataType": "date",
+        "dataType": "string",
         "required": true,
         "ui": {
           "table": {
