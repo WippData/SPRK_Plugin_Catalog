@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2",
+  "extensionId": "budget-vs-actual",
+  "type": "report",
+  "name": "Budget vs Actual",
+  "version": "1.0.0",
+  "description": "Compare monthly and fiscal year-to-date budget amounts with posted Income Statement actuals.",
+  "targets": {
+    "companyScoped": true
+  },
+  "definition": {
+    "definitionVersion": "2",
+    "report": {
+      "reportId": "budget-vs-actual",
+      "title": "Budget vs Actual",
+      "category": "Planning",
+      "description": "Show budget, posted actuals, and favorable variance for the selected month and fiscal year to date."
+    },
+    "data": {
+      "source": "gl.lines",
+      "basis": {
+        "kind": "ledger_posted_accrual",
+        "dateField": "entry.date",
+        "amountMode": "base_currency",
+        "postingState": "posted"
+      },
+      "accountPlan": {
+        "extensionId": "budget-plan",
+        "resourceId": "annual-plan-rows"
+      }
+    },
+    "views": [
+      {
+        "viewId": "account-plan",
+        "kind": "table",
+        "label": "Budget vs Actual"
+      }
+    ],
+    "customization": {
+      "allowUserFilters": false,
+      "allowUserGroupBy": false,
+      "allowSavedViews": false,
+      "maxGroupLevels": 0
+    }
+  }
+}

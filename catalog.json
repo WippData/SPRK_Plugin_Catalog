@@ -56,6 +56,26 @@
       ]
     },
     {
+      "id": "budgets",
+      "name": "Budgets",
+      "summary": "Imports a reviewed operating budget and compares it with posted monthly and year-to-date Income Statement actuals.",
+      "free": true,
+      "sourceUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/tree/main/budgets",
+      "supportUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/issues",
+      "releases": [
+        {
+          "version": "1.0.0",
+          "schemaVersion": "2",
+          "fileName": "budgets-1.0.0.zip",
+          "assetUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/releases/download/budgets-v1.0.0/budgets-1.0.0.zip",
+          "sha256": "9e56060ce4d48cb7fcf868264dcabbfedefa3aa6d7acdb71c99e75574c8aa30c",
+          "minAppVersion": "0.4.31",
+          "releaseNotes": "Import an annual operating budget, compare monthly and fiscal year-to-date amounts against the Income Statement, and export the complete report as CSV.",
+          "publishedAt": "2026-12-04T00:00:00Z"
+        }
+      ]
+    },
+    {
       "id": "inventory-count-close",
       "name": "Inventory Count & Close",
       "summary": "Values a physical inventory count from item costs and prepares a reviewed period-end journal adjustment.",

@@ -46,9 +46,8 @@ GET|POST /v1/companies/:id/report-views
 PUT|DELETE /v1/companies/:id/report-views/:viewId
 ```
 
-Field-options and plugin-report export routes are not part of the shipped
-contract. Table output is the only supported new-report presentation; do not
-author charts, dashboards, or pivots even though legacy parser enums remain.
+The account plan report mode below supports CSV export. Table output is the
+supported new-report presentation.
 
 ## Capabilities
 
@@ -127,8 +126,7 @@ avoid duplicating document totals.
 
 Developers control filters, group fields, declared measures, default sorts, and table
 columns. The current app submits that fixed definition as constrained `viewState` when the
-accountant runs the report. Parameters, new measures, source changes, raw expressions,
-joins, and SQL are rejected.
+accountant runs the report. Generic report queries have fixed sources, declared measures, and a validated view state.
 
 Predicates are typed `condition` nodes or nested `group` nodes using `and` or
 `or`. Supported operators are `eq`, `ne`, `in`, `not_in`, `contains`, `gt`,
@@ -194,3 +192,34 @@ definition shape.
 
 See the executable [detail](examples/report-detail/extensions/invoice-detail.json)
 and [grouped](examples/report-grouped/extensions/customer-sales.json) examples.
+
+## Posted actuals and account plans
+
+Starting with plugin compatibility level 0.4.31, a report can compare posted
+Income Statement activity with monthly values from a company-scoped records
+resource owned by the same plugin. See the [Budgets bundle](../budgets/) for a
+complete example.
+
+Set `data.source` to `gl.lines`, use the `ledger_posted_accrual` basis, and
+declare `data.accountPlan` as the target `extensionId` and `resourceId`.
+Grant `records.query`, `reports.query` for `gl.lines@1`, and
+`reports.catalog.entries`. Declare one table view. SPRK supplies the fixed
+comparison columns.
+
+Each resource row has a required `plan_start` date on the first day of the
+plan’s first month, a required stable `account_id`, and optional currency
+fields `month_01` through `month_12`. The combination of plan start and
+account ID identifies one row. CSV/XLSX import can use reviewed
+`records.create` with a deterministic record identity to enforce this.
+A blank cell means the month has no budget. Zero is a planned amount.
+
+The client sends `definitionDigest` and `accountPlan: { planStart, month }`
+to the report’s query endpoint. Each date is a first-of-month ISO date and
+the selected month is inside the twelve-month plan. The host uses native
+Income Statement actuals for that month and for the fiscal year to date
+through the end of the month.
+
+POST the same dates and definition digest plus `expectedResultDigest` from
+the query response’s `meta.queryDigest` to the report’s `/export-csv` path.
+Export requires the company’s export permission and includes all report rows.
+A changed result requires rerunning the report before downloading.

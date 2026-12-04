@@ -319,3 +319,9 @@ three additive workflow options:
   during journal commit. A summary journal may set `retainReviewEvidence`
   to retain its reviewed detail rows, with source IDs and aggregate
   lineage linking those rows to the journal.
+
+For account imports, `records.query.match` also supports `entity: "accounts"`
+with `entityField: "id"` or `"code"`. Account codes are matched after
+trimming and case normalization. Request `isPosting` and `isIncomeStatement`
+explicitly to review the suitability of a matched account. See
+[Budget Plans](../budgets/) for the reviewed CSV/XLSX pattern.

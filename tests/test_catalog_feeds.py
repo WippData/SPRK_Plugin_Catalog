@@ -25,8 +25,8 @@ class CatalogFeedTests(unittest.TestCase):
             plugin_ids,
             {
                 "accounting-schedules",
+                "budgets",
                 "inventory-count-close",
-
                 "month-end-bank-cleanup",
                 "payroll-journal-assistant",
                 "revenue-analysis",
