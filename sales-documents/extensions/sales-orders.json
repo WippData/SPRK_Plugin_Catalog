@@ -1,0 +1,318 @@
+{
+  "schemaVersion": "2",
+  "extensionId": "sales-orders",
+  "type": "new_page",
+  "name": "Orders",
+  "version": "1.0.0",
+  "description": "Create and convert sales orders.",
+  "targets": {
+    "companyScoped": true
+  },
+  "resources": [
+    {
+      "resourceId": "orders",
+      "kind": "records",
+      "schemaVersion": 1,
+      "scope": "company",
+      "access": "user"
+    },
+    {
+      "resourceId": "conversions",
+      "kind": "records",
+      "schemaVersion": 1,
+      "scope": "company",
+      "access": "host_only"
+    }
+  ],
+  "definition": {
+    "page": {
+      "pageId": "sales-orders",
+      "pageKind": "transaction",
+      "title": "Orders",
+      "route": "sales-orders",
+      "navigationGroup": "sales",
+      "dataSource": {
+        "kind": "resource",
+        "resourceId": "orders"
+      }
+    },
+    "singularTitle": "Order",
+    "lineAddLabel": "Add line",
+    "documentNumberPrefix": "SO",
+    "documentConversion": {
+      "target": "invoice",
+      "receiptsResourceId": "conversions"
+    },
+    "headerFields": [
+      {
+        "fieldId": "number",
+        "label": "Order number",
+        "dataType": "string",
+        "required": false,
+        "ui": {
+          "drawer": {
+            "input": "text",
+            "visible": true
+          }
+        },
+        "tooltip": "Leave blank to assign a number on save."
+      },
+      {
+        "fieldId": "customer",
+        "label": "Customer",
+        "dataType": "string",
+        "required": true,
+        "ui": {
+          "drawer": {
+            "input": "text",
+            "visible": true
+          },
+          "table": {
+            "visible": false
+          }
+        }
+      },
+      {
+        "fieldId": "customerName",
+        "label": "Customer",
+        "dataType": "string",
+        "required": false,
+        "ui": {
+          "drawer": {
+            "input": "text",
+            "visible": false
+          },
+          "table": {
+            "visible": true
+          }
+        }
+      },
+      {
+        "fieldId": "date",
+        "label": "Order date",
+        "dataType": "date",
+        "required": true,
+        "ui": {
+          "drawer": {
+            "input": "date",
+            "visible": true
+          }
+        }
+      },
+      {
+        "fieldId": "terms",
+        "label": "Payment terms",
+        "dataType": "string",
+        "required": false,
+        "ui": {
+          "drawer": {
+            "input": "text",
+            "visible": true
+          },
+          "table": {
+            "visible": false
+          }
+        }
+      },
+      {
+        "fieldId": "memo",
+        "label": "Notes",
+        "dataType": "string",
+        "required": false,
+        "ui": {
+          "drawer": {
+            "input": "textarea",
+            "visible": true
+          },
+          "table": {
+            "visible": false
+          }
+        }
+      },
+      {
+        "fieldId": "taxRate",
+        "label": "Sales tax rate",
+        "dataType": "number",
+        "required": false,
+        "ui": {
+          "drawer": {
+            "input": "number",
+            "visible": true
+          },
+          "table": {
+            "visible": false
+          }
+        },
+        "tooltip": "Enter a decimal such as 0.05 for 5%. Check the rate again before posting the invoice."
+      }
+    ],
+    "lineItems": {
+      "fieldId": "lines",
+      "label": "Items and services",
+      "columns": [
+        {
+          "fieldId": "lineId",
+          "label": "Line ID",
+          "dataType": "string",
+          "required": false,
+          "ui": {
+            "drawer": {
+              "input": "text",
+              "visible": false
+            },
+            "table": {
+              "visible": false
+            }
+          }
+        },
+        {
+          "fieldId": "itemId",
+          "label": "Item",
+          "dataType": "string",
+          "required": false,
+          "ui": {
+            "drawer": {
+              "input": "text",
+              "visible": true
+            }
+          }
+        },
+        {
+          "fieldId": "sku",
+          "label": "SKU",
+          "dataType": "string",
+          "required": false,
+          "ui": {
+            "drawer": {
+              "input": "text",
+              "visible": true
+            }
+          }
+        },
+        {
+          "fieldId": "description",
+          "label": "Description",
+          "dataType": "string",
+          "required": true,
+          "ui": {
+            "drawer": {
+              "input": "text",
+              "visible": true
+            }
+          }
+        },
+        {
+          "fieldId": "quantity",
+          "label": "Quantity",
+          "dataType": "number",
+          "required": true,
+          "ui": {
+            "drawer": {
+              "input": "number",
+              "visible": true
+            }
+          }
+        },
+        {
+          "fieldId": "unitPrice",
+          "label": "Unit price",
+          "dataType": "currency",
+          "required": true,
+          "ui": {
+            "drawer": {
+              "input": "number",
+              "visible": true
+            }
+          }
+        },
+        {
+          "fieldId": "incomeAccountId",
+          "label": "Income account",
+          "dataType": "string",
+          "required": false,
+          "ui": {
+            "drawer": {
+              "input": "text",
+              "visible": false
+            },
+            "table": {
+              "visible": false
+            }
+          }
+        },
+        {
+          "fieldId": "amount",
+          "label": "Amount",
+          "dataType": "currency",
+          "required": false,
+          "ui": {
+            "drawer": {
+              "input": "number",
+              "visible": true
+            }
+          }
+        }
+      ],
+      "dataEntry": {
+        "mode": "grid",
+        "suggestedMinRows": 1
+      }
+    },
+    "totalFields": [
+      {
+        "fieldId": "subtotal",
+        "label": "Subtotal",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        }
+      }
+    ],
+    "calculations": [
+      {
+        "scope": "line",
+        "kind": "binary_op",
+        "targetFieldId": "amount",
+        "inputFieldIds": [
+          "quantity",
+          "unitPrice"
+        ],
+        "operator": "*"
+      },
+      {
+        "scope": "total",
+        "kind": "sum",
+        "targetFieldId": "subtotal",
+        "sourceFieldId": "amount"
+      }
+    ],
+    "pageActions": [
+      {
+        "actionId": "new",
+        "enabled": true
+      },
+      {
+        "actionId": "refresh",
+        "enabled": true
+      }
+    ],
+    "rowActions": [
+      {
+        "actionId": "view",
+        "enabled": true
+      },
+      {
+        "actionId": "edit",
+        "enabled": true
+      },
+      {
+        "actionId": "delete",
+        "enabled": true
+      }
+    ]
+  }
+}

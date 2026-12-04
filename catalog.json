@@ -210,6 +210,26 @@
           "caption": "Compare source-document invoice-line sales across invoice months."
         }
       ]
+    },
+    {
+      "id": "sales-documents",
+      "name": "Sales Documents",
+      "summary": "Create quotes and sales orders, then convert selected lines into native invoice drafts as work is billed.",
+      "free": true,
+      "sourceUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/tree/main/sales-documents",
+      "supportUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/issues",
+      "releases": [
+        {
+          "version": "1.0.0",
+          "schemaVersion": "2",
+          "fileName": "sales-documents-1.0.0.zip",
+          "assetUrl": "https://github.com/WippData/SPRK_Plugin_Catalog/releases/download/sales-documents-v1.0.0/sales-documents-1.0.0.zip",
+          "sha256": "e2e2d7c243387e6ac1ca317bbf765f11a509486c30eda2133b3f221ddeaa65e7",
+          "minAppVersion": "0.4.32",
+          "releaseNotes": "Adds Quotes, Orders, and Invoices under Sales. Convert one quote into multiple orders and bill an order in parts using native invoice drafts.",
+          "publishedAt": "2026-12-04T00:00:00Z"
+        }
+      ]
     }
   ]
 }

@@ -30,6 +30,7 @@ class CatalogFeedTests(unittest.TestCase):
                 "month-end-bank-cleanup",
                 "payroll-journal-assistant",
                 "revenue-analysis",
+                "sales-documents",
             },
         )
 

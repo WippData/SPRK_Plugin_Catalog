@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "2",
+  "pluginId": "sales-documents",
+  "name": "Sales Documents",
+  "version": "1.0.0",
+  "description": "Create quotes and orders, then bill them in full or in parts with native invoice drafts.",
+  "publisher": {
+    "id": "sprk",
+    "name": "SPRK"
+  },
+  "runtime": {
+    "minAppVersion": "0.4.32"
+  },
+  "capabilities": {
+    "records.query": {
+      "required": true
+    },
+    "records.write": {
+      "required": true
+    },
+    "review": {
+      "required": true,
+      "proposals": [
+        {
+          "target": {
+            "kind": "native",
+            "entity": "invoices",
+            "operation": "create_draft"
+          }
+        }
+      ]
+    },
+    "documents.render": {
+      "required": true,
+      "outputs": [
+        "print",
+        "preview",
+        "pdf"
+      ]
+    }
+  },
+  "extensionManifests": [
+    {
+      "extensionId": "sales-orders",
+      "path": "extensions/sales-orders.json"
+    },
+    {
+      "extensionId": "sales-quotes",
+      "path": "extensions/sales-quotes.json"
+    },
+    {
+      "extensionId": "sales-print",
+      "path": "extensions/sales-print.json"
+    }
+  ]
+}

@@ -202,13 +202,15 @@ does not change the source transaction or its accounting impact.
 | `DocumentTemplate` | `documentId` | string | R | Stable plugin identifier; unique in the definition. |
 |  | `label` | string | R | 1–120 characters. |
 |  | `description` | string | O | At most 500 characters. |
-|  | `documentType` | string | R | Must match its registered source: `invoice`, `bill`, `company`, `customer`, `item`, or `vendor`. |
+|  | `documentType` | string | R | Native documents match their registered source. Plugin-record documents use a stable plugin identifier. |
 |  | `source` | `DocumentSource` | R | Registered native source and exact source version. |
 |  | `page` | `DocumentPage` | R | Host page layout settings. |
 |  | `body` | `DocumentNode[]` | R | 1–100 top-level nodes; 300 nodes total and at most 8 levels deep. |
 |  | `filename` | string | O | At most 100 characters; path separators, control characters, and reserved filename characters are rejected. |
-| `DocumentSource` | `kind` | string | R | Must be `native`. |
-|  | `sourceId` | string | R | Version-1 sources: `invoices`, `bills`, `companies`, `customers`, `items`, or `vendors`. |
+| `DocumentSource` | `kind` | string | R | `native` or `plugin_resource`. |
+|  | `extensionId`, `resourceId` | string | C | Required for `plugin_resource`. Identifies a same-plugin company records resource. |
+|  | `fields` | string array | C | Required for `plugin_resource`. Allowlist 1–200 field paths and collection column paths. |
+|  | `sourceId` | string | C | Required for native sources. Version-1 sources: `invoices`, `bills`, `companies`, `customers`, `items`, or `vendors`. |
 |  | `sourceVersion` | string | R | Must be `"1"`. |
 | `DocumentPage` | `mode` | string | R | `flow` or `fixed`. Fixed mode requires a frame on every node; flow mode forbids frames. |
 |  | `size` | string | R | `letter`, `a4`, or `legal`. |
@@ -225,7 +227,7 @@ does not change the source transaction or its accounting impact.
 | `label` | string | O | Display label; table-column labels are 1–80 characters. |
 | `format` | string | O | `text`, `date`, `money`, or `number`. |
 | `children` | `DocumentNode[]` | C | Required only for `stack` and `row`; 1–50 children. |
-| `itemsPath` | string | C | Required for `table`; currently `invoice.lines` or `bill.lines` for the matching source. |
+| `itemsPath` | string | C | Required for `table`. Use a registered native collection or an allowlisted plugin-record collection. |
 | `columns` | `DocumentTableColumn[]` | C | Required for `table`; 1–12 source-advertised line fields. |
 | `style` | `DocumentStyle` | O | Bounded typography, alignment, six-digit hex colors, spacing, width, and empty-value visibility. |
 | `frame` | `DocumentFrame` | C | Required only in fixed mode; non-negative position and positive dimensions up to 500mm. |
@@ -351,6 +353,9 @@ For `page.pageKind: "transaction"`, use `TransactionPageDefinition`; otherwise u
 | --- | --- | --- | --- |
 | `page` | `NewPageConfig` | R | `pageKind` must be `transaction`; `dataSource` required. |
 | `headerFields` | `FieldDef[]` | O | Header fields, unique within section. |
+| `singularTitle`, `lineAddLabel` | string | O | Labels for the record drawer and line grid. |
+| `documentNumberPrefix` | string | O | Prefix for generated document numbers. Starts with a letter or digit and uses 1–12 uppercase letters, digits, or dashes. |
+| `documentConversion` | `DocumentConversion` | O | Reviewed partial conversion from a non-posting structured transaction record. |
 | `lineItems` | `TransactionLineItemsDef` | R | Line-entry definition. |
 | `totalFields` | `FieldDef[]` | O | Total fields, unique within section. |
 | `calculations` | `TransactionCalculationDef[]` | O | Derived values. |
@@ -359,6 +364,31 @@ For `page.pageKind: "transaction"`, use `TransactionPageDefinition`; otherwise u
 | `importTemplate` | `ImportTemplateDefinition` | O | Import template. |
 | `pageActions` | `ActionDef[]` | O | Standard page actions or `run_action` references. |
 | `rowActions` | `ActionDef[]` | O | Standard row actions or `run_action` references. |
+
+### Reviewed document conversion
+
+A transaction page can set `page.navigationGroup` to `sales` to join the host's
+Sales section. That section uses the existing Invoices page alongside enabled
+plugin pages.
+
+| `DocumentConversion` field | Type | Req. | Constraints |
+| --- | --- | --- | --- |
+| `target` | string | R | `invoice` or `plugin`. |
+| `targetExtensionId`, `targetResourceId` | string | C | Required for `plugin`. Reference another non-posting transaction page in the same plugin. |
+| `receiptsResourceId` | string | R | A company-scoped `host_only` records resource on the source extension. |
+
+Declare structured source and destination records on user-accessible transaction
+pages. Each document declares `number`, `customer`, and `date` as header
+fields. Its `lines` collection declares `description`, `quantity`, and
+`unitPrice`. Each source line keeps a host-validated stable identifier. The
+plugin declares `records.query` and `records.write` grants. Native invoices
+also require the `invoices` `create_draft` proposal grant.
+
+The user reviews available quantities and confirms a dated selection. SPRK
+validates the current quantities and saves the destination and receipt in one
+transaction. A request ID identifies each conversion and safely replays an
+identical confirmation. Linked invoice drafts reserve the selected quantities
+until native posting or draft deletion.
 
 ### Transaction line items
 
