@@ -1,0 +1,268 @@
+{
+  "schemaVersion": "2",
+  "extensionId": "sales-print",
+  "type": "document_template",
+  "name": "Sales print layouts",
+  "version": "1.0.0",
+  "description": "Print sales documents with their complete line items.",
+  "targets": {
+    "companyScoped": true
+  },
+  "definition": {
+    "definitionVersion": 1,
+    "documents": [
+      {
+        "documentId": "print-order",
+        "label": "Print order",
+        "documentType": "order",
+        "filename": "sales-order",
+        "source": {
+          "kind": "plugin_resource",
+          "sourceVersion": "1",
+          "extensionId": "sales-orders",
+          "resourceId": "orders",
+          "fields": [
+            "header.companyName",
+            "header.number",
+            "header.customerName",
+            "header.date",
+            "totals.subtotal",
+            "header.terms",
+            "header.memo",
+            "lines",
+            "lines.description",
+            "lines.quantity",
+            "lines.unitPrice",
+            "lines.amount"
+          ]
+        },
+        "page": {
+          "mode": "flow",
+          "size": "letter",
+          "marginMm": 15
+        },
+        "body": [
+          {
+            "type": "text",
+            "text": "Order",
+            "style": {
+              "fontSizePt": 26,
+              "fontWeight": "bold",
+              "color": "#17324D"
+            }
+          },
+          {
+            "type": "field",
+            "path": "header.companyName",
+            "style": {
+              "fontSizePt": 13,
+              "fontWeight": "bold",
+              "hideWhenEmpty": true
+            }
+          },
+          {
+            "type": "field",
+            "path": "header.number",
+            "label": "Order number"
+          },
+          {
+            "type": "field",
+            "path": "header.customerName",
+            "label": "Customer"
+          },
+          {
+            "type": "field",
+            "path": "header.date",
+            "label": "Date",
+            "format": "date"
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "table",
+            "itemsPath": "lines",
+            "columns": [
+              {
+                "path": "description",
+                "label": "Description"
+              },
+              {
+                "path": "quantity",
+                "label": "Qty",
+                "format": "number"
+              },
+              {
+                "path": "unitPrice",
+                "label": "Unit price",
+                "format": "money"
+              },
+              {
+                "path": "amount",
+                "label": "Amount",
+                "format": "money"
+              }
+            ]
+          },
+          {
+            "type": "field",
+            "path": "totals.subtotal",
+            "label": "Subtotal",
+            "format": "money",
+            "style": {
+              "fontWeight": "bold",
+              "align": "right"
+            }
+          },
+          {
+            "type": "field",
+            "path": "header.terms",
+            "label": "Payment terms",
+            "style": {
+              "hideWhenEmpty": true
+            }
+          },
+          {
+            "type": "field",
+            "path": "header.memo",
+            "label": "Notes",
+            "style": {
+              "hideWhenEmpty": true
+            }
+          }
+        ]
+      },
+      {
+        "documentId": "print-quote",
+        "label": "Print quote",
+        "documentType": "quote",
+        "filename": "sales-quote",
+        "source": {
+          "kind": "plugin_resource",
+          "sourceVersion": "1",
+          "extensionId": "sales-quotes",
+          "resourceId": "quotes",
+          "fields": [
+            "header.companyName",
+            "header.number",
+            "header.customerName",
+            "header.date",
+            "header.expiryDate",
+            "totals.subtotal",
+            "header.terms",
+            "header.memo",
+            "lines",
+            "lines.description",
+            "lines.quantity",
+            "lines.unitPrice",
+            "lines.amount"
+          ]
+        },
+        "page": {
+          "mode": "flow",
+          "size": "letter",
+          "marginMm": 15
+        },
+        "body": [
+          {
+            "type": "text",
+            "text": "Quote",
+            "style": {
+              "fontSizePt": 26,
+              "fontWeight": "bold",
+              "color": "#17324D"
+            }
+          },
+          {
+            "type": "field",
+            "path": "header.companyName",
+            "style": {
+              "fontSizePt": 13,
+              "fontWeight": "bold",
+              "hideWhenEmpty": true
+            }
+          },
+          {
+            "type": "field",
+            "path": "header.number",
+            "label": "Quote number"
+          },
+          {
+            "type": "field",
+            "path": "header.customerName",
+            "label": "Customer"
+          },
+          {
+            "type": "field",
+            "path": "header.date",
+            "label": "Date",
+            "format": "date"
+          },
+          {
+            "type": "field",
+            "path": "header.expiryDate",
+            "label": "Valid through",
+            "format": "date",
+            "style": {
+              "hideWhenEmpty": true
+            }
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "table",
+            "itemsPath": "lines",
+            "columns": [
+              {
+                "path": "description",
+                "label": "Description"
+              },
+              {
+                "path": "quantity",
+                "label": "Qty",
+                "format": "number"
+              },
+              {
+                "path": "unitPrice",
+                "label": "Unit price",
+                "format": "money"
+              },
+              {
+                "path": "amount",
+                "label": "Amount",
+                "format": "money"
+              }
+            ]
+          },
+          {
+            "type": "field",
+            "path": "totals.subtotal",
+            "label": "Subtotal",
+            "format": "money",
+            "style": {
+              "fontWeight": "bold",
+              "align": "right"
+            }
+          },
+          {
+            "type": "field",
+            "path": "header.terms",
+            "label": "Payment terms",
+            "style": {
+              "hideWhenEmpty": true
+            }
+          },
+          {
+            "type": "field",
+            "path": "header.memo",
+            "label": "Notes",
+            "style": {
+              "hideWhenEmpty": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

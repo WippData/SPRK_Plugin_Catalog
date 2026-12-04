@@ -568,6 +568,73 @@ def workflow_bundle_errors(extension_id: str, extension: dict[str, Any], manifes
     return errors
 
 
+def document_conversion_errors(
+    extension_id: str,
+    extension: dict[str, Any],
+    manifest: dict[str, Any],
+    extensions: dict[str, dict[str, Any]],
+) -> list[str]:
+    definition = extension.get("definition", {})
+    conversion = definition.get("documentConversion")
+    if not isinstance(conversion, dict):
+        return []
+
+    prefix = f"extensions.{extension_id}.definition.documentConversion"
+    errors: list[str] = []
+
+    def validate_page(page_extension_id: str, resource_id: Any, role: str) -> None:
+        page_extension = extensions.get(page_extension_id, {})
+        page_definition = page_extension.get("definition", {})
+        page = page_definition.get("page", {})
+        resource = workflow_resource(extensions, page_extension_id, resource_id)
+        if (
+            page_extension.get("type") != "new_page"
+            or not page_extension.get("targets", {}).get("companyScoped")
+            or page.get("pageKind") != "transaction"
+            or page.get("dataSource", {}).get("resourceId") != resource_id
+            or "posting" in page_definition
+            or not resource
+            or resource.get("scope") != "company"
+            or resource.get("access") == "host_only"
+            or "recordSchema" in resource
+        ):
+            errors.append(f"{prefix}: {role} must be a company-scoped non-posting transaction page with a user records resource")
+            return
+        lines = page_definition.get("lineItems", {})
+        if lines.get("fieldId") != "lines":
+            errors.append(f"{prefix}: {role} must declare lineItems.fieldId lines")
+        for fields, expected in (
+            (page_definition.get("headerFields", []), {"number": "string", "customer": "string", "date": "date"}),
+            (lines.get("columns", []), {"description": "string", "quantity": "number", "unitPrice": "currency"}),
+        ):
+            types = {field["fieldId"]: field["dataType"] for field in fields}
+            for name, kind in expected.items():
+                if types.get(name) != kind:
+                    errors.append(f"{prefix}: {role} requires {name} with dataType {kind}")
+
+    validate_page(extension_id, definition.get("page", {}).get("dataSource", {}).get("resourceId"), "source")
+    receipts = workflow_resource(extensions, extension_id, conversion.get("receiptsResourceId"))
+    if not receipts or receipts.get("scope") != "company" or receipts.get("access") != "host_only" or "recordSchema" in receipts:
+        errors.append(f"{prefix}: requires a company-scoped host_only receipt resource on its source extension")
+    for capability in ("records.query", "records.write"):
+        if not capability_required(manifest, capability):
+            errors.append(f"{prefix}: requires capabilities.{capability}.required")
+
+    if conversion.get("target") == "invoice":
+        if "targetExtensionId" in conversion or "targetResourceId" in conversion:
+            errors.append(f"{prefix}: invoice conversions omit the plugin target")
+        target = {"kind": "native", "entity": "invoices", "operation": "create_draft"}
+        if not capability_required(manifest, "review") or {"target": target} not in capability_list(manifest, "review", "proposals"):
+            errors.append(f"{prefix}: requires the native invoices create_draft proposal grant")
+    elif conversion.get("target") == "plugin":
+        target_extension_id = conversion.get("targetExtensionId", "")
+        if target_extension_id == extension_id:
+            errors.append(f"{prefix}: target extension must differ from the source")
+        else:
+            validate_page(target_extension_id, conversion.get("targetResourceId"), "target")
+    return errors
+
+
 def bundle_errors(manifest: dict[str, Any], extensions: dict[str, dict[str, Any]]) -> list[str]:
     errors: list[str] = []
     actions: dict[tuple[str, str], dict[str, Any]] = {}
@@ -577,6 +644,8 @@ def bundle_errors(manifest: dict[str, Any], extensions: dict[str, dict[str, Any]
     for extension_id, extension in extensions.items():
         ext_type = extension.get("type")
         definition = extension.get("definition", {})
+        if ext_type == "new_page" and "documentConversion" in definition:
+            errors.extend(document_conversion_errors(extension_id, extension, manifest, extensions))
         if ext_type == "connector":
             if not capability_required(manifest, "internetAccess"):
                 errors.append(f"extensions.{extension_id}: connector requires capabilities.internetAccess.required")
@@ -660,6 +729,17 @@ def bundle_errors(manifest: dict[str, Any], extensions: dict[str, dict[str, Any]
         elif ext_type == "document_template":
             if not capability_required(manifest, "documents.render"):
                 errors.append(f"extensions.{extension_id}: document template requires capabilities.documents.render.required")
+            native_types = {"invoices": "invoice", "bills": "bill", "companies": "company",
+                            "customers": "customer", "items": "item", "vendors": "vendor"}
+            for document in definition.get("documents", []):
+                source = document.get("source", {})
+                prefix = f"extensions.{extension_id}.documents.{document.get('documentId')}"
+                if source.get("kind") == "plugin_resource":
+                    resource = workflow_resource(extensions, source.get("extensionId"), source.get("resourceId"))
+                    if not resource or resource.get("scope") != "company":
+                        errors.append(f"{prefix}: must reference a declared company-scoped plugin records resource")
+                elif native_types.get(source.get("sourceId")) != document.get("documentType"):
+                    errors.append(f"{prefix}: documentType must match the native source")
         elif ext_type == "accounting_schedule" and definition.get("definitionVersion") == "2":
             for capability in ("accounting.schedules.manage", "accounting.journal.propose"):
                 if not capability_required(manifest, capability):
