@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "2",
+  "pluginId": "budgets",
+  "name": "Budgets",
+  "version": "1.0.0",
+  "description": "Import a fiscal-year operating budget and compare it with posted monthly and year-to-date actuals.",
+  "publisher": {
+    "id": "sprk",
+    "name": "SPRK"
+  },
+  "runtime": {
+    "minAppVersion": "0.4.31"
+  },
+  "capabilities": {
+    "workflows.run": {
+      "required": true
+    },
+    "records.query": {
+      "required": true
+    },
+    "records.write": {
+      "required": true
+    },
+    "files.ingest": {
+      "required": true,
+      "formats": [
+        "csv",
+        "xlsx"
+      ]
+    },
+    "data": {
+      "required": true,
+      "sprk": [
+        {
+          "entity": "accounts",
+          "operations": [
+            "list"
+          ]
+        }
+      ]
+    },
+    "reports.query": {
+      "required": true,
+      "sources": [
+        {
+          "sourceId": "gl.lines",
+          "sourceVersion": "1"
+        }
+      ]
+    },
+    "surfaces.contribute": {
+      "required": true,
+      "surfaces": [
+        "plugin_pages.header.actions",
+        "reports.catalog.entries"
+      ]
+    }
+  },
+  "extensionManifests": [
+    {
+      "extensionId": "budget-plan",
+      "path": "extensions/budget-plan.json"
+    },
+    {
+      "extensionId": "budget-plan-workflows",
+      "path": "extensions/budget-plan-workflows.json"
+    },
+    {
+      "extensionId": "budget-vs-actual",
+      "path": "extensions/budget-vs-actual.json"
+    }
+  ]
+}

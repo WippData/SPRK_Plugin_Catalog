@@ -638,6 +638,25 @@ def bundle_errors(manifest: dict[str, Any], extensions: dict[str, dict[str, Any]
                 actions[(extension_id, action.get("actionId"))] = action
         elif ext_type == "workflow":
             errors.extend(workflow_bundle_errors(extension_id, extension, manifest, extensions))
+        elif ext_type == "report" and "accountPlan" in definition.get("data", {}):
+            prefix = f"extensions.{extension_id}.definition.data.accountPlan"
+            report_data = definition.get("data", {})
+            ref = report_data["accountPlan"]
+            target = workflow_resource(extensions, ref.get("extensionId"), ref.get("resourceId"))
+            required_fields = {"plan_start": ("date", True), "account_id": ("string", True)}
+            required_fields.update({f"month_{index:02d}": ("currency", False) for index in range(1, 13)})
+            fields = {
+                field["fieldId"]: (field["dataType"], field.get("required", False))
+                for field in (target or {}).get("recordSchema", {}).get("fields", [])
+            }
+            if not target or target.get("access") != "user" or target.get("scope") != "company":
+                errors.append(f"{prefix}: must reference a company-scoped user records resource in the same plugin")
+            if any(fields.get(key) != rule for key, rule in required_fields.items()):
+                errors.append(f"{prefix}: requires plan_start, account_id and optional currency fields month_01 through month_12")
+            if report_data.get("source") != "gl.lines" or report_data.get("basis", {}).get("kind") != "ledger_posted_accrual":
+                errors.append(f"{prefix}: requires the posted accrual gl.lines source")
+            if not capability_required(manifest, "records.query"):
+                errors.append(f"{prefix}: requires capabilities.records.query")
         elif ext_type == "document_template":
             if not capability_required(manifest, "documents.render"):
                 errors.append(f"extensions.{extension_id}: document template requires capabilities.documents.render.required")

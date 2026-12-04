@@ -1,0 +1,390 @@
+{
+  "schemaVersion": "2",
+  "extensionId": "budget-plan",
+  "type": "new_page",
+  "name": "Budget Plans",
+  "version": "1.0.0",
+  "description": "Import and edit monthly operating budgets by fiscal year and account.",
+  "targets": {
+    "companyScoped": true
+  },
+  "resources": [
+    {
+      "resourceId": "annual-plan-rows",
+      "kind": "records",
+      "schemaVersion": 1,
+      "scope": "company",
+      "access": "user",
+      "recordSchema": {
+        "fields": [
+          {
+            "fieldId": "plan_start",
+            "dataType": "date",
+            "required": true
+          },
+          {
+            "fieldId": "account_id",
+            "dataType": "string",
+            "required": true
+          },
+          {
+            "fieldId": "account_code",
+            "dataType": "string",
+            "required": true
+          },
+          {
+            "fieldId": "account_name",
+            "dataType": "string",
+            "required": true
+          },
+          {
+            "fieldId": "month_01",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_02",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_03",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_04",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_05",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_06",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_07",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_08",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_09",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_10",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_11",
+            "dataType": "currency",
+            "required": false
+          },
+          {
+            "fieldId": "month_12",
+            "dataType": "currency",
+            "required": false
+          }
+        ]
+      }
+    }
+  ],
+  "definition": {
+    "page": {
+      "pageId": "budget-plan",
+      "pageKind": "list",
+      "title": "Budget Plans",
+      "route": "budget-plan",
+      "dataSource": {
+        "kind": "resource",
+        "resourceId": "annual-plan-rows"
+      }
+    },
+    "fields": [
+      {
+        "fieldId": "plan_start",
+        "label": "Fiscal year starts",
+        "dataType": "date",
+        "required": true,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "date",
+            "visible": false
+          }
+        }
+      },
+      {
+        "fieldId": "account_id",
+        "label": "SPRK account ID",
+        "dataType": "string",
+        "required": true,
+        "ui": {
+          "table": {
+            "visible": false
+          },
+          "drawer": {
+            "input": "text",
+            "visible": false
+          }
+        }
+      },
+      {
+        "fieldId": "account_code",
+        "label": "Account code",
+        "dataType": "string",
+        "required": true,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "text",
+            "visible": false
+          }
+        }
+      },
+      {
+        "fieldId": "account_name",
+        "label": "Account",
+        "dataType": "string",
+        "required": true,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "text",
+            "visible": false
+          }
+        }
+      },
+      {
+        "fieldId": "month_01",
+        "label": "Month 1",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_02",
+        "label": "Month 2",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_03",
+        "label": "Month 3",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_04",
+        "label": "Month 4",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_05",
+        "label": "Month 5",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_06",
+        "label": "Month 6",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_07",
+        "label": "Month 7",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_08",
+        "label": "Month 8",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_09",
+        "label": "Month 9",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_10",
+        "label": "Month 10",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_11",
+        "label": "Month 11",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      },
+      {
+        "fieldId": "month_12",
+        "label": "Month 12",
+        "dataType": "currency",
+        "required": false,
+        "ui": {
+          "table": {
+            "visible": true
+          },
+          "drawer": {
+            "input": "number",
+            "visible": true
+          }
+        },
+        "tooltip": "Month 1 is the first month of this plan. Leave blank if there is no budget for this month."
+      }
+    ],
+    "pageActions": [
+      {
+        "actionId": "refresh",
+        "enabled": true
+      }
+    ],
+    "rowActions": [
+      {
+        "actionId": "view",
+        "enabled": true
+      },
+      {
+        "actionId": "edit",
+        "enabled": true
+      },
+      {
+        "actionId": "delete",
+        "enabled": true
+      }
+    ]
+  }
+}

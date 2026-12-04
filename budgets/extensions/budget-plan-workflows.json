@@ -1,0 +1,717 @@
+{
+  "schemaVersion": "2",
+  "extensionId": "budget-plan-workflows",
+  "type": "workflow",
+  "name": "Budget Plan Import",
+  "version": "1.0.0",
+  "description": "Review an uploaded operating budget before saving it.",
+  "targets": {
+    "companyScoped": true
+  },
+  "definition": {
+    "definitionVersion": 1,
+    "workflows": [
+      {
+        "workflowId": "import-budget-plan",
+        "name": "Import budget",
+        "targetExtensionId": "budget-plan",
+        "description": "Match account codes and review all planned amounts before creating budget rows.",
+        "trigger": {
+          "type": "manual"
+        },
+        "inputs": [
+          {
+            "inputId": "plan-start",
+            "label": "Fiscal year starts",
+            "type": "date",
+            "required": true,
+            "description": "Enter the first day of the plan’s first month."
+          },
+          {
+            "inputId": "budget-file",
+            "label": "Budget worksheet",
+            "type": "file",
+            "required": true,
+            "description": "Enter one row for each account code. Month 1 is the fiscal year’s first month. Blank cells are unbudgeted. Zero is an explicit budget.",
+            "file": {
+              "formats": [
+                "csv",
+                "xlsx"
+              ],
+              "maxBytes": 5242880,
+              "maxRows": 500,
+              "fields": [
+                {
+                  "fieldId": "account_code",
+                  "label": "Account Code",
+                  "aliases": [
+                    "Account Number"
+                  ],
+                  "dataType": "string",
+                  "required": true
+                },
+                {
+                  "fieldId": "month_01",
+                  "label": "Month 1",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_02",
+                  "label": "Month 2",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_03",
+                  "label": "Month 3",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_04",
+                  "label": "Month 4",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_05",
+                  "label": "Month 5",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_06",
+                  "label": "Month 6",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_07",
+                  "label": "Month 7",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_08",
+                  "label": "Month 8",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_09",
+                  "label": "Month 9",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_10",
+                  "label": "Month 10",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_11",
+                  "label": "Month 11",
+                  "dataType": "currency"
+                },
+                {
+                  "fieldId": "month_12",
+                  "label": "Month 12",
+                  "dataType": "currency"
+                }
+              ]
+            }
+          }
+        ],
+        "commands": [
+          {
+            "id": "require-first-of-month",
+            "command": "control.if",
+            "with": {
+              "condition": {
+                "kind": "operation",
+                "operator": "ne",
+                "args": [
+                  {
+                    "kind": "input",
+                    "input": "plan-start"
+                  },
+                  {
+                    "kind": "operation",
+                    "operator": "date_start_of_month",
+                    "args": [
+                      {
+                        "kind": "input",
+                        "input": "plan-start"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "invalid-plan-start",
+                  "command": "control.stop",
+                  "with": {
+                    "status": "failed",
+                    "message": "Use the first day of the fiscal year’s first month."
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "read-plan-file",
+            "command": "dataset.read",
+            "with": {
+              "inputId": "budget-file",
+              "limit": 500
+            }
+          },
+          {
+            "id": "prepare-budget-codes",
+            "command": "calculate",
+            "with": {
+              "source": "$steps.read-plan-file.records",
+              "calculations": [
+                {
+                  "field": "lookup_code",
+                  "valueType": "string",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "lower",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "trim",
+                        "args": [
+                          {
+                            "kind": "field",
+                            "field": "account_code"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "find-budget-accounts",
+            "command": "records.query",
+            "with": {
+              "entity": "accounts",
+              "limit": 500,
+              "match": {
+                "source": "$steps.prepare-budget-codes.records",
+                "sourceField": "account_code",
+                "entityField": "code"
+              },
+              "fields": [
+                "id",
+                "code",
+                "name",
+                "isPosting",
+                "isIncomeStatement"
+              ]
+            }
+          },
+          {
+            "id": "prepare-account-codes",
+            "command": "calculate",
+            "with": {
+              "source": "$steps.find-budget-accounts.records",
+              "calculations": [
+                {
+                  "field": "lookup_code",
+                  "valueType": "string",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "lower",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "trim",
+                        "args": [
+                          {
+                            "kind": "field",
+                            "field": "code"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "match-budget-accounts",
+            "command": "records.join",
+            "with": {
+              "left": "$steps.prepare-budget-codes.records",
+              "right": "$steps.prepare-account-codes.records",
+              "type": "left",
+              "on": [
+                {
+                  "leftField": "lookup_code",
+                  "rightField": "lookup_code"
+                }
+              ],
+              "rightPrefix": "account_",
+              "limit": 500
+            }
+          },
+          {
+            "id": "check-budget-rows",
+            "command": "calculate",
+            "with": {
+              "source": "$steps.match-budget-accounts.records",
+              "calculations": [
+                {
+                  "field": "budget_check",
+                  "valueType": "string",
+                  "expression": {
+                    "kind": "operation",
+                    "operator": "conditional",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "operator": "and",
+                        "args": [
+                          {
+                            "kind": "operation",
+                            "operator": "and",
+                            "args": [
+                              {
+                                "kind": "field",
+                                "field": "account_isPosting"
+                              },
+                              {
+                                "kind": "field",
+                                "field": "account_isIncomeStatement"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "operation",
+                            "operator": "or",
+                            "args": [
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_01"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_02"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_03"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_04"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_05"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_06"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_07"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_08"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_09"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_10"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_11"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "operation",
+                                "operator": "not_empty",
+                                "args": [
+                                  {
+                                    "kind": "field",
+                                    "field": "month_12"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "value",
+                        "value": "Ready"
+                      },
+                      {
+                        "kind": "operation",
+                        "operator": "conditional",
+                        "args": [
+                          {
+                            "kind": "operation",
+                            "operator": "and",
+                            "args": [
+                              {
+                                "kind": "field",
+                                "field": "account_isPosting"
+                              },
+                              {
+                                "kind": "field",
+                                "field": "account_isIncomeStatement"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "value",
+                            "value": "Enter at least one monthly amount"
+                          },
+                          {
+                            "kind": "value",
+                            "value": "Use an active income or expense posting account"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "review-budget",
+            "command": "review.records",
+            "with": {
+              "source": "$steps.check-budget-rows.records",
+              "title": "Review budget accounts and amounts"
+            }
+          },
+          {
+            "id": "save-budget",
+            "command": "records.create",
+            "with": {
+              "source": "$steps.review-budget.records",
+              "resource": {
+                "extensionId": "budget-plan",
+                "resourceId": "annual-plan-rows"
+              },
+              "recordId": {
+                "kind": "operation",
+                "operator": "concat",
+                "args": [
+                  {
+                    "kind": "input",
+                    "input": "plan-start"
+                  },
+                  {
+                    "kind": "value",
+                    "value": "-"
+                  },
+                  {
+                    "kind": "field",
+                    "field": "account_id"
+                  }
+                ]
+              },
+              "values": {
+                "plan_start": {
+                  "kind": "input",
+                  "input": "plan-start"
+                },
+                "account_id": {
+                  "kind": "operation",
+                  "operator": "conditional",
+                  "args": [
+                    {
+                      "kind": "operation",
+                      "operator": "and",
+                      "args": [
+                        {
+                          "kind": "operation",
+                          "operator": "and",
+                          "args": [
+                            {
+                              "kind": "field",
+                              "field": "account_isPosting"
+                            },
+                            {
+                              "kind": "field",
+                              "field": "account_isIncomeStatement"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "operation",
+                          "operator": "or",
+                          "args": [
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_01"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_02"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_03"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_04"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_05"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_06"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_07"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_08"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_09"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_10"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_11"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "operation",
+                              "operator": "not_empty",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "field": "month_12"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "field",
+                      "field": "account_id"
+                    },
+                    {
+                      "kind": "value",
+                      "value": null
+                    }
+                  ]
+                },
+                "account_code": {
+                  "kind": "field",
+                  "field": "account_code"
+                },
+                "account_name": {
+                  "kind": "field",
+                  "field": "account_name"
+                },
+                "month_01": {
+                  "kind": "field",
+                  "field": "month_01"
+                },
+                "month_02": {
+                  "kind": "field",
+                  "field": "month_02"
+                },
+                "month_03": {
+                  "kind": "field",
+                  "field": "month_03"
+                },
+                "month_04": {
+                  "kind": "field",
+                  "field": "month_04"
+                },
+                "month_05": {
+                  "kind": "field",
+                  "field": "month_05"
+                },
+                "month_06": {
+                  "kind": "field",
+                  "field": "month_06"
+                },
+                "month_07": {
+                  "kind": "field",
+                  "field": "month_07"
+                },
+                "month_08": {
+                  "kind": "field",
+                  "field": "month_08"
+                },
+                "month_09": {
+                  "kind": "field",
+                  "field": "month_09"
+                },
+                "month_10": {
+                  "kind": "field",
+                  "field": "month_10"
+                },
+                "month_11": {
+                  "kind": "field",
+                  "field": "month_11"
+                },
+                "month_12": {
+                  "kind": "field",
+                  "field": "month_12"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

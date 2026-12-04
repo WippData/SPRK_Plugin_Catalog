@@ -30,6 +30,18 @@ class PluginFolderValidatorTests(unittest.TestCase):
         self.assertEqual(warnings, [])
         return errors
 
+    def test_budget_account_plan_requires_declared_month_fields(self) -> None:
+        self.assertEqual(self.validate(ROOT / "budgets"), [])
+        with tempfile.TemporaryDirectory() as temporary:
+            copied = Path(temporary) / "budgets"
+            shutil.copytree(ROOT / "budgets", copied)
+            self.update_json(
+                copied / "extensions" / "budget-plan.json",
+                lambda page: page["resources"][0]["recordSchema"]["fields"].pop(),
+            )
+            errors = self.validate(copied)
+            self.assertTrue(any("optional currency fields month_01 through month_12" in error for error in errors), errors)
+
     def copied_example(self, name: str, temporary: str) -> Path:
         destination = Path(temporary) / name
         shutil.copytree(EXAMPLES / name, destination)
